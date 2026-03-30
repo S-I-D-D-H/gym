@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAppStats } from '../../hooks/useAppStats';
+import { getUser } from '../../utils/storage';
 
 const NAV_ITEMS = [
   {
@@ -54,6 +55,18 @@ const NAV_ITEMS = [
       </svg>
     ),
   },
+  {
+    path: '/store',
+    id: 'store',
+    label: 'Store',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+        <line x1="3" y1="6" x2="21" y2="6"/>
+        <path d="M16 10a4 4 0 0 1-8 0"/>
+      </svg>
+    ),
+  },
 ];
 
 const SETTINGS_NAV = {
@@ -68,35 +81,83 @@ const SETTINGS_NAV = {
   ),
 };
 
-export default function Sidebar() {
+const HamburgerIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="3" y1="6" x2="21" y2="6"/>
+    <line x1="3" y1="12" x2="21" y2="12"/>
+    <line x1="3" y1="18" x2="21" y2="18"/>
+  </svg>
+);
+
+export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { streak, bestPU, bestPull, latestWt } = useAppStats();
+  const user = getUser();
+  const initials = user?.name
+    ? user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+    : 'G';
 
   const isActive = (path) => location.pathname === path;
 
+  const handleNav = (path) => {
+    navigate(path);
+    onMobileClose();
+  };
+
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' mobile-open' : ''}`}>
+
+      {/* ── Logo + Hamburger ── */}
       <div className="sidebar-logo">
-        <div className="logo">GR<em>IND</em></div>
-        <div className="tagline">Your AI Fitness Coach</div>
+        {!collapsed && (
+          <div className="sidebar-logo-brand">
+            <div className="logo">GR<em>IND</em></div>
+            <div className="tagline">Your AI Fitness Coach</div>
+          </div>
+        )}
+        <button className="sidebar-hamburger" onClick={onToggle} aria-label="Toggle sidebar">
+          <HamburgerIcon />
+        </button>
       </div>
 
-      <div className="sidebar-streak">
-        <div className="s-label">Current Streak</div>
-        <div className="s-val">{streak}</div>
-        <div className="s-sub">{streak === 1 ? 'day' : 'days'} in a row 🔥</div>
+      {/* ── Profile ── */}
+      <div className="sidebar-profile" onClick={() => handleNav('/settings')} title="Go to Settings">
+        <div className="sidebar-avatar">{initials}</div>
+        {!collapsed && (
+          <div className="sidebar-profile-info">
+            <div className="sidebar-profile-name">{user?.name || 'Athlete'}</div>
+            {user?.goal && <div className="sidebar-profile-goal">{user.goal}</div>}
+          </div>
+        )}
       </div>
 
+      {/* ── Streak ── */}
+      {!collapsed && (
+        <div className="sidebar-streak">
+          <div className="s-label">Current Streak</div>
+          <div className="s-val">{streak}</div>
+          <div className="s-sub">{streak === 1 ? 'day' : 'days'} in a row 🔥</div>
+        </div>
+      )}
+      {collapsed && (
+        <div className="sidebar-streak-collapsed" title={`${streak} day streak`}>
+          <span>🔥</span>
+          <span className="streak-collapsed-val">{streak}</span>
+        </div>
+      )}
+
+      {/* ── Nav ── */}
       <nav className="sidebar-nav">
         {NAV_ITEMS.map((item) => (
           <button
             key={item.id}
             className={`snav-item${isActive(item.path) ? ' active' : ''}`}
-            onClick={() => navigate(item.path)}
+            onClick={() => handleNav(item.path)}
+            title={item.label}
           >
             {item.icon}
-            {item.label}
+            {!collapsed && <span className="snav-label">{item.label}</span>}
           </button>
         ))}
 
@@ -104,27 +165,31 @@ export default function Sidebar() {
 
         <button
           className={`snav-item${isActive(SETTINGS_NAV.path) ? ' active' : ''}`}
-          onClick={() => navigate(SETTINGS_NAV.path)}
+          onClick={() => handleNav(SETTINGS_NAV.path)}
+          title={SETTINGS_NAV.label}
         >
           {SETTINGS_NAV.icon}
-          {SETTINGS_NAV.label}
+          {!collapsed && <span className="snav-label">{SETTINGS_NAV.label}</span>}
         </button>
       </nav>
 
-      <div className="sidebar-mini-stats">
-        <div className="mini-stat-row">
-          <span className="mini-stat-label">Best Push-ups</span>
-          <span className="mini-stat-val c-accent">{bestPU}</span>
+      {/* ── Mini stats ── */}
+      {!collapsed && (
+        <div className="sidebar-mini-stats">
+          <div className="mini-stat-row">
+            <span className="mini-stat-label">Best Push-ups</span>
+            <span className="mini-stat-val c-accent">{bestPU}</span>
+          </div>
+          <div className="mini-stat-row">
+            <span className="mini-stat-label">Best Pull-ups</span>
+            <span className="mini-stat-val c-teal">{bestPull}</span>
+          </div>
+          <div className="mini-stat-row">
+            <span className="mini-stat-label">Weight</span>
+            <span className="mini-stat-val c-orange">{latestWt ? `${latestWt} kg` : '–'}</span>
+          </div>
         </div>
-        <div className="mini-stat-row">
-          <span className="mini-stat-label">Best Pull-ups</span>
-          <span className="mini-stat-val c-teal">{bestPull}</span>
-        </div>
-        <div className="mini-stat-row">
-          <span className="mini-stat-label">Weight</span>
-          <span className="mini-stat-val c-orange">{latestWt ? `${latestWt} kg` : '–'}</span>
-        </div>
-      </div>
+      )}
     </aside>
   );
 }

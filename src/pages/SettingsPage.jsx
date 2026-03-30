@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { setLogs, clearLogs } from '../store/logsSlice';
 import { showToast } from '../store/uiSlice';
-import { getApiKey, setApiKey, exportData, parseImportedData } from '../utils/storage';
+import { getApiKey, setApiKey, exportData, parseImportedData, removeUser } from '../utils/storage';
 import Card from '../components/common/Card';
 
 export default function SettingsPage() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const logs = useSelector((state) => state.logs.entries);
   const [apiKey, setApiKeyState] = useState(getApiKey());
 
@@ -43,6 +45,21 @@ export default function SettingsPage() {
     if (!confirm('Delete ALL your logged data? This cannot be undone.')) return;
     dispatch(clearLogs());
     dispatch(showToast('All data cleared'));
+  };
+
+  /* Sign Out — ends session, keeps workout data */
+  const handleSignOut = () => {
+    removeUser();
+    dispatch(showToast('Signed out. See you next time! 👋'));
+    navigate('/login');
+  };
+
+  /* Log Out — clears session AND all workout data */
+  const handleLogOut = () => {
+    if (!confirm('Log out and clear ALL data? This cannot be undone.')) return;
+    dispatch(clearLogs());
+    removeUser();
+    navigate('/login');
   };
 
   return (
@@ -100,6 +117,33 @@ export default function SettingsPage() {
           </button>
           <button className="btn btn-danger btn-sm" onClick={handleClear}>🗑 Clear All Data</button>
           <input type="file" id="importFile" accept=".json" style={{ display: 'none' }} onChange={handleImport} />
+        </div>
+      </Card>
+
+      <Card>
+        <div className="card-label">Account</div>
+        <div style={{ fontSize: 13, color: 'var(--text2)', marginBottom: 14 }}>
+          <b style={{ color: 'var(--text)' }}>Sign Out</b> keeps your data intact.{' '}
+          <b style={{ color: 'var(--red)' }}>Log Out</b> clears all workout data permanently.
+        </div>
+        <div className="signout-card">
+          <button className="btn-signout" onClick={handleSignOut}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            Sign Out
+          </button>
+          <button className="btn-signout danger" onClick={handleLogOut}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6"/><path d="M14 11v6"/>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+            Log Out &amp; Clear Data
+          </button>
         </div>
       </Card>
 
